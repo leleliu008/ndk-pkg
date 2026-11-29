@@ -9593,15 +9593,79 @@ EOF
     export ANDROID_NDK_ROOT
 }
 
+__install_curl_via_syspm() {
+    unset sudo
+
+    if [ "$(id -u)" -ne 0 ] ; then
+        sudo=sudo
+    fi
+
+    if test -x    /sbin/apk ; then
+        run $sudo /sbin/apk update
+        run $sudo /sbin/apk add curl
+        return 0
+    fi
+
+    if test -x    /usr/bin/apt-get ; then
+        run $sudo /usr/bin/apt-get -y update
+        run $sudo /usr/bin/apt-get -y install curl
+        return 0
+    fi
+
+    if test -x    /usr/sbin/dnf ; then
+        run $sudo /usr/sbin/dnf -y update
+        run $sudo /usr/sbin/dnf -y install curl
+        return 0
+    fi
+
+    if test -x    /usr/bin/dnf ; then
+        run $sudo /usr/bin/dnf -y update
+        run $sudo /usr/bin/dnf -y install curl
+        return 0
+    fi
+
+    if test -x    /usr/bin/yum ; then
+        run $sudo /usr/bin/yum -y update
+        run $sudo /usr/bin/yum -y install curl
+        return 0
+    fi
+
+    if test -x    /usr/bin/zypper ; then
+        run $sudo /usr/bin/zypper update  -y
+        run $sudo /usr/bin/zypper install -y curl
+        return 0
+    fi
+
+    if test -x    /usr/bin/emerge ; then
+        run $sudo /usr/bin/emerge net-misc/curl
+        return 0
+    fi
+
+    if test    -x /usr/sbin/pacman ; then
+        run $sudo /usr/sbin/pacman -Syyuu --noconfirm
+        run $sudo /usr/sbin/pacman -S     --noconfirm curl
+        return 0
+    fi
+
+    if test -x    /usr/sbin/xbps-install ; then
+        run $sudo /usr/sbin/xbps-install -Syu xbps
+        run $sudo /usr/sbin/xbps-install -S
+        run $sudo /usr/sbin/xbps-install -Syu curl
+        return 0
+    fi
+
+    abort 1 'none of curl wget http lynx aria2c axel command was found, and ndk-pkg do NOT known how to install curl package.'
+}
+
 # }}}
 ##############################################################################
 # {{{ ndk-pkg setup
 
 __setup() {
-    unset REQUEST_TO_INSTALL_CURL_VIA_SYSTEM_PACKAGE_MANAGER
+    unset REQUEST_TO_INSTALL_CURL_VIA_SYSPM
 
     if [ "$1" = -y ] ; then
-        REQUEST_TO_INSTALL_CURL_VIA_SYSTEM_PACKAGE_MANAGER=1
+        REQUEST_TO_INSTALL_CURL_VIA_SYSPM=1
     fi
 
     NATIVE_PLATFORM_TYPE="$(uname -s)"
@@ -9644,105 +9708,10 @@ __setup() {
                 done
 
                 if [ -z "$FETCH_TOOL" ] ; then
-                    if [ "$REQUEST_TO_INSTALL_CURL_VIA_SYSTEM_PACKAGE_MANAGER" = 1 ] ; then
-                        __install_curl_via_syspm_on_debian() {
-                            run $sudo apt-get -y update
-                            run $sudo apt-get -y install curl
-                        }
-
-                        __install_curl_via_syspm_on_ubuntu() {
-                            run $sudo apt-get -y update
-                            run $sudo apt-get -y install curl
-                        }
-
-                        __install_curl_via_syspm_on_linuxmint() {
-                            run $sudo apt-get -y update
-                            run $sudo apt-get -y install curl
-                        }
-
-                        __install_curl_via_syspm_on_rocky() {
-                            run $sudo dnf -y update
-                            run $sudo dnf -y install curl
-                        }
-
-                        __install_curl_via_syspm_on_almalinux() {
-                            run $sudo dnf -y update
-                            run $sudo dnf -y install curl
-                        }
-
-                        __install_curl_via_syspm_on_centos() {
-                            run $sudo dnf -y update
-                            run $sudo dnf -y install curl
-                        }
-
-                        __install_curl_via_syspm_on_fedora() {
-                            run $sudo dnf -y update
-                            run $sudo dnf -y install curl
-                        }
-
-                        __install_curl_via_syspm_on_rhel() {
-                            run $sudo dnf -y update
-                            run $sudo dnf -y install curl
-                        }
-
-                        __install_curl_via_syspm_on_openEuler() {
-                            run $sudo dnf -y update
-                            run $sudo dnf -y install curl
-                        }
-
-                        __install_curl_via_syspm_on_opensuse() {
-                            run $sudo zypper update  -y
-                            run $sudo zypper install -y curl
-                        }
-
-                        __install_curl_via_syspm_on_gentoo() {
-                            run $sudo emerge net-misc/curl
-                        }
-
-                        __install_curl_via_syspm_on_manjaro() {
-                            run $sudo pacman -Syyuu --noconfirm
-                            run $sudo pacman -S     --noconfirm curl
-                        }
-
-                        __install_curl_via_syspm_on_arch() {
-                            run $sudo pacman -Syyuu --noconfirm
-                            run $sudo pacman -S     --noconfirm curl
-                        }
-
-                        __install_curl_via_syspm_on_void() {
-                            run $sudo xbps-install -Syu xbps
-                            run $sudo xbps-install -S
-                            run $sudo xbps-install -Syu curl
-                        }
-
-                        __install_curl_via_syspm_on_alpine() {
-                            run $sudo apk update
-                            run $sudo apk add curl
-                        }
-
-                        if [ -f /etc/os-release ] ; then
-                            .   /etc/os-release
-
-                            unset sudo
-
-                            if [ "$(id -u)" -ne 0 ] ; then
-                                sudo=sudo
-                            fi
-
-                            case "$ID" in
-                                opensuse-*) ID=opensuse
-                            esac
-
-                            __install_curl_via_syspm_on_$ID
-
-                            FETCH_TOOL=curl
-                        else
-                            abort 1 '/etc/os-release file does not exist, ndk-pkg can not determine what your host system is and do not known how to install curl package.'
-                        fi
-
-                        if [ -z "$FETCH_TOOL" ] ; then
-                            abort 1 'none of curl wget http lynx aria2c axel command was found, please install one of them then try again.'
-                        fi
+                    if [ "$REQUEST_TO_INSTALL_CURL_VIA_SYSPM" = 1 ] ; then
+                        __install_curl_via_syspm
+                    else
+                        abort 1 'none of curl wget http lynx aria2c axel command was found.'
                     fi
                 fi
             fi
@@ -10407,7 +10376,7 @@ NATIVE_PACKAGE_INSTALLED_ROOT="$HOME/.fpliu/native"
 
 ###################################################
 
-NDKPKG_VERSION=0.80.3
+NDKPKG_VERSION=0.80.4
 
 NDKPKG_ARG0="$0"
 NDKPKG_ARG1="$1"
