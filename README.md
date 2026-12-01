@@ -572,19 +572,13 @@ ndk-pkg/ndk-pkg setup
 
     If you encounter the reporting `Problem with the SSL CA cert (path? access rights?)` or `the SSL certificate is invalid`, trying to set this envronment variable will do the trick.
 
-    [openSUSE](https://www.opensuse.org/)
+    Use your system's CA:
 
     ```bash
-    export SSL_CERT_FILE=/etc/ssl/ca-bundle.pem
+    export SSL_CERT_FILE=/your/system/CA/filepath
     ```
 
-    [openEuler](https://www.openeuler.org/) | [Rocky Linux](https://rockylinux.org/) | [CentOS](https://www.centos.org/)
-
-    ```bash
-    export SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt
-    ```
-
-    Alternatively, you can use a custom CA certificate file instead of the system's:
+    Alternatively, you can use a custom CA certificate file instead of the system one:
 
     ```bash
     curl -LO https://curl.se/ca/cacert.pem

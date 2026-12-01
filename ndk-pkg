@@ -9555,16 +9555,6 @@ EOF
 
     ANDROID_NDK_HOME="$UPPM_HOME/installed/$ANDROID_NDK_PKG"
     ANDROID_NDK_REVISION="$1"
-
-    #if [ "$NATIVE_PLATFORM_TYPE" = macos ] ; then
-    #    ANDROID_NDK_TOOLCHAIN_HOST_TAG='darwin-x86_64'
-    #else
-    #    ANDROID_NDK_TOOLCHAIN_HOST_TAG="linux-$NATIVE_PLATFORM_ARCH"
-    #fi
-
-    # https://github.com/termux/termux-packages/issues/21113
-    # https://github.com/termux/termux-packages/blob/master/ndk-patches/27c/time.h.patch
-    # gsed -i -e '41c #if __ANDROID_API__ >= 35' -e '53c #endif' "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$ANDROID_NDK_TOOLCHAIN_HOST_TAG/sysroot/usr/include/time.h"
 }
 
 # setup_android_ndk_env [ANDROID_NDK_REVISION] [ANDROID_NDK_HOME]
@@ -9769,6 +9759,20 @@ __setup() {
 
     ##################################################################################
 
+    if [ "$TERMUX" = 1 ] ; then
+        if [ -z "$SSL_CERT_FILE" ] ; then
+            f="$PREFIX/etc/tls/cert.pem"
+
+            if [ -f "$f" ] ; then
+                export SSL_CERT_FILE="$f"
+            fi
+        fi
+
+        export UPPM_FORMULA_REPO_URL_OFFICIAL_CORE="https://github.com/leleliu008/uppm-package-repository-android-$NATIVE_PLATFORM_VERS-aarch64"
+    fi
+
+    ##################################################################################
+
     run ./uppm about
     run ./uppm update
 
@@ -9827,6 +9831,7 @@ EOF
         cat >> init.sh <<EOF
 TERMUX=1
 export CURLOPT_DNS_SERVERS='8.8.8.8,1.1.1.1'
+export UPPM_FORMULA_REPO_URL_OFFICIAL_CORE='$UPPM_FORMULA_REPO_URL_OFFICIAL_CORE'
 EOF
     fi
 
@@ -10464,6 +10469,22 @@ unset NATIVE_PLATFORM_EGID
 
 ###################################################
 
+# openSUSE: /etc/ssl/ca-bundle.pem
+# openEuler|Rocky|CentOS: /etc/pki/tls/certs/ca-bundle.crt
+# Ubuntu: /etc/ssl/certs/ca-certificates.crt
+
+if [ -z "$SSL_CERT_FILE" ] ; then
+    for f in /etc/ssl/certs/ca-certificates.crt /etc/ssl/ca-bundle.pem /etc/pki/tls/certs/ca-bundle.crt
+    do
+        if [ -f "$f" ] ; then
+            export SSL_CERT_FILE="$f"
+            break
+        fi
+    done
+fi
+
+###################################################
+
 case $1 in
     ''|--help|-h)
         __help
@@ -10587,6 +10608,16 @@ eval "$("$UPPM" sysinfo --shell)"
 
 if [ "$NATIVE_PLATFORM_EUID" -ne 0 ] ; then
     sudo=sudo
+fi
+
+###################################################
+
+if [ -z "$SSL_CERT_FILE" ] && [ "$TERMUX" = 1 ] ; then
+    f="$PREFIX/etc/tls/cert.pem"
+
+    if [ -f "$f" ] ; then
+        export SSL_CERT_FILE="$f"
+    fi
 fi
 
 ###################################################
