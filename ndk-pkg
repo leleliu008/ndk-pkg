@@ -6702,9 +6702,10 @@ $PACKAGE_DOFETCH
     #########################################################################################
 
     if [ "$PACKAGE_USE_CARGO" = 1 ] ; then
-        rm -vf rust-toolchain.toml
+        rm -vf rust-toolchain rust-toolchain.toml
 
         if [ -n "$PACKAGE_BSCRIPT" ] ; then
+            rm -vf "$PACKAGE_INSTALLING_SRC_DIR/rust-toolchain"
             rm -vf "$PACKAGE_INSTALLING_SRC_DIR/rust-toolchain.toml"
         fi
     fi
