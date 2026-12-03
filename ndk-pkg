@@ -272,6 +272,11 @@ git_submodule_update_recursive() {
     fi
 }
 
+# https://github.com/ggerganov/dot-to-ascii
+dot_to_ascii() {
+    curl -o "$1" --fail --silent --get --data-urlencode 'boxart=1' --data-urlencode "src=$2" 'https://dot-to-ascii.ggerganov.com/dot-to-ascii.php'
+}
+
 # }}}
 ##############################################################################
 # {{{ wfetch
@@ -4403,7 +4408,7 @@ $PACKAGE_NAME -> $item"
     case $OUTPUT_TYPE in
         dot)
             if [ -z "$OUTPUT_FILEPATH" ] ; then
-                printf 'digraph G {\n%s\n}\n' "$LINES"
+                printf 'digraph G {%s\n}\n' "$LINES"
             else
                 SESSION_DIR="$NDKPKG_HOME/run/$$"
 
@@ -4411,7 +4416,7 @@ $PACKAGE_NAME -> $item"
                 install -d "$SESSION_DIR"
                 cd         "$SESSION_DIR"
 
-                printf 'digraph G {\n%s\n}\n' "$LINES" > dependencies.dot
+                printf 'digraph G {%s\n}\n' "$LINES" > dependencies.dot
 
                 if [ -n "$OUTPUT_DIR" ] && [ ! -d "$OUTPUT_DIR" ] ; then
                     install -d "$OUTPUT_DIR"
@@ -4424,7 +4429,8 @@ $PACKAGE_NAME -> $item"
             ;;
         d2)
             if [ -z "$OUTPUT_FILEPATH" ] ; then
-                printf '%s\n' "$LINES"
+                printf '%s\n' "${LINES#'
+'}"
             else
                 SESSION_DIR="$NDKPKG_HOME/run/$$"
 
@@ -4432,7 +4438,8 @@ $PACKAGE_NAME -> $item"
                 install -d "$SESSION_DIR"
                 cd         "$SESSION_DIR"
 
-                printf '%s\n' "$LINES" > dependencies.d2
+                printf '%s\n' "${LINES#'
+'}" > dependencies.d2
 
                 if [ -n "$OUTPUT_DIR" ] && [ ! -d "$OUTPUT_DIR" ] ; then
                     install -d "$OUTPUT_DIR"
@@ -4444,18 +4451,11 @@ $PACKAGE_NAME -> $item"
             fi
             ;;
         box)
-            DOT_CONTENT="digraph G {
-$LINES
+            DOT_CONTENT="digraph G {$LINES
 }"
 
             if [ -z "$OUTPUT_FILEPATH" ] ; then
-                # https://github.com/ggerganov/dot-to-ascii
-                curl \
-                    -s \
-                    -G \
-                    --data-urlencode "boxart=1" \
-                    --data-urlencode "src=$DOT_CONTENT" \
-                    'https://dot-to-ascii.ggerganov.com/dot-to-ascii.php'
+                dot_to_ascii - "$DOT_CONTENT"
             else
                 SESSION_DIR="$NDKPKG_HOME/run/$$"
 
@@ -4463,14 +4463,7 @@ $LINES
                 install -d "$SESSION_DIR"
                 cd         "$SESSION_DIR"
 
-                # https://github.com/ggerganov/dot-to-ascii
-                curl \
-                    -s \
-                    -G \
-                    -o dependencies.box \
-                    --data-urlencode "boxart=1" \
-                    --data-urlencode "src=$DOT_CONTENT" \
-                    'https://dot-to-ascii.ggerganov.com/dot-to-ascii.php'
+                dot_to_ascii dependencies.box "$DOT_CONTENT"
 
                 if [ -n "$OUTPUT_DIR" ] && [ ! -d "$OUTPUT_DIR" ] ; then
                     install -d "$OUTPUT_DIR"
@@ -4499,7 +4492,7 @@ $LINES
                 install -d "$SESSION_DIR"
                 cd         "$SESSION_DIR"
 
-                printf 'digraph G {\n%s\n}\n' "$LINES" > dependencies.dot
+                printf 'digraph G {%s\n}\n' "$LINES" > dependencies.dot
 
                 if [ -z "$OUTPUT_FILEPATH" ] ; then
                     "$ENGINE" "-T$OUTPUT_TYPE" dependencies.dot
@@ -6110,14 +6103,7 @@ $DOT_CONTENT
 
         ##################################################
 
-        # https://github.com/ggerganov/dot-to-ascii
-        curl \
-            -o "$PACKAGE_DEPENDENCY_GRAPH_FILEPATH_BOX" \
-            -s \
-            -G \
-            --data-urlencode 'boxart=1' \
-            --data-urlencode "src=$DOT_CONTENT" \
-            'https://dot-to-ascii.ggerganov.com/dot-to-ascii.php' || true
+        dot_to_ascii "$PACKAGE_DEPENDENCY_GRAPH_FILEPATH_BOX" "$DOT_CONTENT" || true
 
         ##################################################
 
@@ -10382,7 +10368,7 @@ NATIVE_PACKAGE_INSTALLED_ROOT="$HOME/.fpliu/native"
 
 ###################################################
 
-NDKPKG_VERSION=0.80.4
+NDKPKG_VERSION=0.80.5
 
 NDKPKG_ARG0="$0"
 NDKPKG_ARG1="$1"
