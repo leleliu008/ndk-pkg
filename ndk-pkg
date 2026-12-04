@@ -1171,6 +1171,7 @@ filetype_from_url() {
     unset PACKAGE_USE_XMAKE
     unset PACKAGE_USE_MESON
     unset PACKAGE_USE_CARGO
+    unset PACKAGE_USE_SWIFT
     unset PACKAGE_USE_AUTOGENSH
     unset PACKAGE_USE_AUTOTOOLS
     unset PACKAGE_USE_CONFIGURE
@@ -1597,6 +1598,7 @@ filetype_from_url() {
                     mesonw)       PACKAGE_BSYSTEM=meson ; break ;;
                     gmakew)       PACKAGE_BSYSTEM=gmake ; break ;;
                     cargow)       PACKAGE_BSYSTEM=cargo ; break ;;
+                    swiftw)       PACKAGE_BSYSTEM=swift ; break ;;
                     go|gow)       PACKAGE_BSYSTEM=go    ; break ;;
                     gn|gnw)       PACKAGE_BSYSTEM=gn    ; break ;;
                     waf)          PACKAGE_BSYSTEM=waf   ; break ;;
@@ -1626,6 +1628,7 @@ filetype_from_url() {
             gmake)       PACKAGE_USE_GMAKE=1     ;;
             rake)        PACKAGE_USE_RAKE=1      ;;
             cargo)       PACKAGE_USE_CARGO=1     ;;
+            swift)       PACKAGE_USE_SWIFT=1     ;;
             go)          PACKAGE_USE_GO=1        ;;
             gn)          PACKAGE_USE_GN=1        ;;
             waf)         PACKAGE_USE_WAF=1       ;;
@@ -1647,6 +1650,7 @@ filetype_from_url() {
             ninja)     PACKAGE_DOBUILD='ninjaw clean && ninjaw && ninjaw install' ;;
             gmake)     PACKAGE_DOBUILD='gmakew clean && gmakew && gmakew install' ;;
             cargo)     PACKAGE_DOBUILD='cargow install' ;;
+            swift)     PACKAGE_DOBUILD='swiftw' ;;
             go)        PACKAGE_DOBUILD='gow' ;;
             gn)        PACKAGE_DOBUILD='gnw' ;;
             waf)       PACKAGE_DOBUILD='waf' ;;
@@ -1686,6 +1690,7 @@ filetype_from_url() {
     [ "$PACKAGE_USE_GO"    = 1 ] && PACKAGE_BINBSTD=1
     [ "$PACKAGE_USE_CARGO" = 1 ] && PACKAGE_BINBSTD=1
     [ "$PACKAGE_USE_XMAKE" = 1 ] && PACKAGE_BINBSTD=1
+    [ "$PACKAGE_USE_SWIFT" = 1 ] && PACKAGE_BINBSTD=1
 
     if [ -z  "$PACKAGE_BINBSTD" ] ; then
         if [ -z "$PACKAGE_BSYSTEM" ] ; then
@@ -8617,6 +8622,84 @@ cargow() {
         *) cargo $@
     esac
 }
+
+swiftw() {
+    if [ "$TARGET_PLATFORM_ARCH" = armv7a ] ; then
+        SWIFT_TRIPLE="armv7a-unknown-linux-androideabi$TARGET_PLATFORM_VERS"
+    else
+        SWIFT_TRIPLE="$TARGET_PLATFORM_ARCH-unknown-linux-android$TARGET_PLATFORM_VERS"
+    fi
+
+    export SWIFTLY_HOME_DIR="$HOME/.swiftly"
+    export SWIFTLY_BIN_DIR="$SWIFTLY_HOME_DIR/bin"
+    export SWIFTLY_TOOLCHAINS_DIR="$SWIFTLY_HOME_DIR/toolchains"
+
+    SWIFTLY="$SWIFTLY_BIN_DIR/swiftly"
+
+    if [ ! -f "$SWIFTLY" ] ; then
+        run cd "$SESSION_DIR"
+        run curl --fail -LO "https://download.swift.org/swiftly/$NATIVE_PLATFORM_TYPE/swiftly-$NATIVE_PLATFORM_ARCH.tar.gz"
+        run bsdtar xvf "swiftly-$NATIVE_PLATFORM_ARCH.tar.gz"
+        run ./swiftly init --assume-yes --skip-install
+        run cd -
+    fi
+
+    if test -x    /usr/bin/apt-get ; then
+        run $sudo /usr/bin/apt-get -y update
+        run $sudo /usr/bin/apt-get -y install binutils binutils-gold git unzip zip pkg-config gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-15-dev libpython3-dev libsqlite3-0 libstdc++-15-dev libxml2-dev libncurses-dev libz3-dev zlib1g-dev
+    fi
+
+    #export PATH="$HOME/.local/share/swiftly/bin:$PATH"
+
+    SWIFT="$SWIFTLY_BIN_DIR/swift"
+
+    SWIFT_VERSION='6.4.3'
+
+    run "$SWIFTLY" install "$SWIFT_VERSION" --use || true
+    run "$SWIFTLY" link    "$SWIFT_VERSION"
+
+    SWIFT_SDK_IS_INSTALLED=
+
+    SWIFT_SDK="swift-$SWIFT_VERSION-RELEASE_android"
+
+    SWIFT_SDKs="$("$SWIFT" sdk list)"
+
+    for i in $SWIFT_SDKs
+    do
+        if [ "$i" = "$SWIFT_SDK" ] ; then
+            SWIFT_SDK_IS_INSTALLED=1
+            break
+        fi
+    done
+
+    if [ "$SWIFT_SDK_IS_INSTALLED" != 1 ] ; then
+        run "$SWIFT" sdk install "https://download.swift.org/swift-$SWIFT_VERSION-release/android-sdk/swift-$SWIFT_VERSION-RELEASE/swift-$SWIFT_VERSION-RELEASE_android.artifactbundle.tar.gz" --checksum a78839edf4ec161e03b9f1e22a0ef94e565ece3f3ce5c03e3c79246c6b71f0a9
+    fi
+
+    run "$SWIFT" build --configuration "$PROFILE" --swift-sdk "$SWIFT_SDK" --triple "$SWIFT_TRIPLE" -j "$BUILD_NJOBS" -v --static-swift-stdlib "$@"
+
+    PACKAGE_BCACHED_DIR=".build/$PROFILE"
+
+    run ls "$PACKAGE_BCACHED_DIR"
+
+    for item in $(cd "$PACKAGE_BCACHED_DIR" && ls -d *.product)
+    do
+        file="$PACKAGE_BCACHED_DIR/${item%.product}"
+
+        if [ -f "$file" ] ; then
+            install_files "$file"
+        fi
+
+        if [ -f "$file.a" ] ; then
+            install_files "$file.a"
+        fi
+
+        if [ -f "$file.so" ] ; then
+            install_files "$file.so"
+        fi
+    done
+}
+
 
 # }}}
 ##############################################################################
