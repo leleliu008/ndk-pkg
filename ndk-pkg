@@ -1172,6 +1172,7 @@ filetype_from_url() {
     unset PACKAGE_USE_MESON
     unset PACKAGE_USE_CARGO
     unset PACKAGE_USE_SWIFT
+    unset PACKAGE_USE_NETSURF
     unset PACKAGE_USE_AUTOGENSH
     unset PACKAGE_USE_AUTOTOOLS
     unset PACKAGE_USE_CONFIGURE
@@ -1633,6 +1634,7 @@ filetype_from_url() {
             gn)          PACKAGE_USE_GN=1        ;;
             waf)         PACKAGE_USE_WAF=1       ;;
             compile)     PACKAGE_BINBSTD=1       ;;
+            netsurf)     PACKAGE_USE_GMAKE=1     ; PACKAGE_USE_NETSURF=1 ;;
             *)  abort 1 "install mapping was not found in $PACKAGE_FORMULA_FILEPATH"
         esac
     done
@@ -1655,6 +1657,7 @@ filetype_from_url() {
             gn)        PACKAGE_DOBUILD='gnw' ;;
             waf)       PACKAGE_DOBUILD='waf' ;;
             compile)   PACKAGE_DOBUILD='compile --install *' ;;
+            netsurf)   PACKAGE_DOBUILD='netsurf_buildsystem' ;;
         esac
     }
 
@@ -1667,7 +1670,7 @@ filetype_from_url() {
     [ -n "$PACKAGE_DEP_PIP" ]        && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
     [ -n "$PACKAGE_DEP_PLM" ]        && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl gmake"
 
-    [ "$PACKAGE_USE_NDK_BUILD" = 1 ] && PACKAGE_DEP_PIP="$PACKAGE_DEP_PIP gmake"
+    [ "$PACKAGE_USE_NDK_BUILD" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake"
     [ "$PACKAGE_USE_AUTOGENSH" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP automake"
     [ "$PACKAGE_USE_AUTOTOOLS" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP automake"
     [ "$PACKAGE_USE_CONFIGURE" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake"
@@ -1681,6 +1684,7 @@ filetype_from_url() {
     [ "$PACKAGE_USE_GO"        = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP golang"
     [ "$PACKAGE_USE_GN"        = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gn ninja"
     [ "$PACKAGE_USE_WAF"       = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
+    [ "$PACKAGE_USE_NETSURF"   = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP netsurf_buildsystem"
 
     PACKAGE_DEP_UPP="${PACKAGE_DEP_UPP#' '}"
 
@@ -1691,6 +1695,7 @@ filetype_from_url() {
     [ "$PACKAGE_USE_CARGO" = 1 ] && PACKAGE_BINBSTD=1
     [ "$PACKAGE_USE_XMAKE" = 1 ] && PACKAGE_BINBSTD=1
     [ "$PACKAGE_USE_SWIFT" = 1 ] && PACKAGE_BINBSTD=1
+    [ "$PACKAGE_USE_NETSURF" = 1 ] && PACKAGE_BINBSTD=1
 
     if [ -z  "$PACKAGE_BINBSTD" ] ; then
         if [ -z "$PACKAGE_BSYSTEM" ] ; then
@@ -6143,6 +6148,8 @@ $DOT_CONTENT
         PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP ccache"
     fi
 
+    PACKAGE_DEP_UPP="${PACKAGE_DEP_UPP#' '}"
+
     #########################################################################################
 
     unset PACKAGE_USE_PERL
@@ -6152,36 +6159,33 @@ $DOT_CONTENT
     unset PACKAGE_AUX_LIBZ
     unset PACKAGE_AUX_LIBOPENSSL
 
-    # these native packages would be built from source locally using npbuild due to they are not relocatable or libraries
-    unset PACKAGE_AUX_NEED_TO_BUILD_LOCALLY
+    unset T1
+    unset T2
 
-    PACKAGE_DEP_AUX="$PACKAGE_DEP_UPP"
-    PACKAGE_DEP_UPP=
-
-    for UPPM_PACKAGE_NAME in $PACKAGE_DEP_AUX
+    for UPPM_PACKAGE_NAME in $PACKAGE_DEP_UPP
     do
         case $UPPM_PACKAGE_NAME in
             libz)
                 PACKAGE_AUX_LIBZ=1
-                PACKAGE_AUX_NEED_TO_BUILD_LOCALLY="$PACKAGE_AUX_NEED_TO_BUILD_LOCALLY libz"
+                T2="$T2 libz"
                 ;;
             libopenssl)
                 PACKAGE_AUX_LIBOPENSSL=1
-                PACKAGE_AUX_NEED_TO_BUILD_LOCALLY="$PACKAGE_AUX_NEED_TO_BUILD_LOCALLY libopenssl"
+                T2="$T2 libopenssl"
                 ;;
             automake)
-                PACKAGE_AUX_NEED_TO_BUILD_LOCALLY="$PACKAGE_AUX_NEED_TO_BUILD_LOCALLY autoconf automake"
-                PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake gm4"
+                T2="$T2 autoconf automake"
+                T1="$T1 gmake gm4"
                 PACKAGE_USE_PERL=1
                 ;;
             autoconf|libtool|texinfo|help2man|intltool)
-                PACKAGE_AUX_NEED_TO_BUILD_LOCALLY="$PACKAGE_AUX_NEED_TO_BUILD_LOCALLY $UPPM_PACKAGE_NAME"
-                PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake gm4"
+                T2="$T2 $UPPM_PACKAGE_NAME"
+                T1="$T1 gmake gm4"
                 PACKAGE_USE_PERL=1
                 ;;
             itstool)
-                PACKAGE_AUX_NEED_TO_BUILD_LOCALLY="$PACKAGE_AUX_NEED_TO_BUILD_LOCALLY itstool"
-                PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake gm4"
+                T2="$T2 itstool"
+                T1="$T1 gmake gm4"
                 PACKAGE_USE_PERL=1
                 PACKAGE_USE_PYTHON3=1
                 ;;
@@ -6196,13 +6200,16 @@ $DOT_CONTENT
                 ;;
             depot_tools)
                 PACKAGE_USE_PYTHON3=1
-                PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gn ninja"
+                T1="$T1 gn ninja"
 
                 run git clone --depth=1 https://chromium.googlesource.com/chromium/tools/depot_tools.git
                 export PATH="$PACKAGE_WORKING_DIR/depot_tools:$PATH"
                 export DEPOT_TOOLS_UPDATE=0
                 ;;
-            *)  PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP $UPPM_PACKAGE_NAME"
+            netsurf_buildsystem)
+                T2="$T2 $UPPM_PACKAGE_NAME"
+                ;;
+            *)  T1="$T1 $UPPM_PACKAGE_NAME"
         esac
     done
 
@@ -6221,12 +6228,10 @@ $DOT_CONTENT
             run pkg install -y $TERMUX_PKGS
         fi
     else
-        [ "$PACKAGE_USE_PERL"    = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl"
-        [ "$PACKAGE_USE_PYTHON3" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
-        [ "$PACKAGE_USE_GOLANG"  = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP golang"
+        [ "$PACKAGE_USE_PERL"    = 1 ] && T1="$T1 perl"
+        [ "$PACKAGE_USE_PYTHON3" = 1 ] && T1="$T1 python3"
+        [ "$PACKAGE_USE_GOLANG"  = 1 ] && T1="$T1 golang"
     fi
-
-    PACKAGE_DEP_UPP="${PACKAGE_DEP_UPP#' '}"
 
     #########################################################################################
 
@@ -6235,7 +6240,7 @@ $DOT_CONTENT
     uppm about
     uppm update
 
-    for UPPM_PACKAGE_NAME in $PACKAGE_DEP_UPP pkg-config patchelf tree
+    for UPPM_PACKAGE_NAME in $T1 pkg-config patchelf tree
     do
         uppm install "$UPPM_PACKAGE_NAME" $UPPM_INSTALL_ARGS
 
@@ -6285,12 +6290,12 @@ $DOT_CONTENT
 
     #########################################################################################
 
-    [ -n "$PACKAGE_AUX_NEED_TO_BUILD_LOCALLY" ] && {
+    [ -n "$T2" ] && {
         step 'build needed packages locally'
 
-        run "$NPBUILD" $NPBUILD_ARGS $PACKAGE_AUX_NEED_TO_BUILD_LOCALLY
+        run "$NPBUILD" $NPBUILD_ARGS $T2
 
-        for NATIVE_PACKAGE_NAME in $PACKAGE_AUX_NEED_TO_BUILD_LOCALLY
+        for NATIVE_PACKAGE_NAME in $T2
         do
             NATIVE_PACKAGE_INSTALLED_DIR="$NATIVE_PACKAGE_INSTALLED_ROOT/$NATIVE_PACKAGE_NAME"
 
@@ -6353,31 +6358,31 @@ $DOT_CONTENT
     [ -n "$PACKAGE_DEP_PLM" ] && {
         step 'install needed perl modules via cpan'
 
-        unset PACKAGE_DEP_PLM_T1
-        unset PACKAGE_DEP_PLM_T2
+        unset T1
+        unset T2
 
         for item in $PACKAGE_DEP_PLM
         do
             if [ "$item" = 'XML::Parser' ] ; then
-                PACKAGE_DEP_PLM_T1='XML::Parser'
+                T1='XML::Parser'
             else
-                PACKAGE_DEP_PLM_T2="$PACKAGE_DEP_PLM_T2 $item"
+                T2="$T2 $item"
             fi
         done
 
-        if [ -n "$PACKAGE_DEP_PLM_T1" ] ; then
+        if [ -n "$T1" ] ; then
             run "$NPBUILD" $NPBUILD_ARGS perl_XML_Parser
         fi
 
-        if [ -n "$PACKAGE_DEP_PLM_T2" ] ; then
-            PACKAGE_DEP_PLM_T2="${PACKAGE_DEP_PLM_T2# }"
+        if [ -n "$T2" ] ; then
+            T2="${T2# }"
         fi
 
-        if [ -n "$PACKAGE_DEP_PLM_T2" ] ; then
+        if [ -n "$T2" ] ; then
             # Would you like to configure as much as possible automatically? [yes]
             # https://perldoc.perl.org/cpan#PERL_MM_USE_DEFAULT
             export PERL_MM_USE_DEFAULT=1
-            run cpan "$PACKAGE_DEP_PLM_T2"
+            run cpan "$T2"
         fi
 
         if [ -d "$HOME/perl5/bin" ] ; then
@@ -8700,6 +8705,14 @@ swiftw() {
     done
 }
 
+# }}}
+##############################################################################
+# {{{ netsurf_buildsystem
+
+netsurf_buildsystem() {
+    gmakew install toolchain=clang BUILD_CC="$CC_FOR_BUILD" COMPONENT_TYPE=lib-static NSSHARED="$NATIVE_PACKAGE_INSTALLED_ROOT/netsurf_buildsystem/share/netsurf-buildsystem" PREFIX="$PACKAGE_INSTALL_DIR" OPTCFLAGS="'$CFLAGS $CPPFLAGS'" OPTCXXFLAGS="'$CXXFLAGS $CPPFLAGS'" OPTLDFLAGS="'$LDFLAGS'"
+    gmakew install toolchain=clang BUILD_CC="$CC_FOR_BUILD" COMPONENT_TYPE=lib-shared NSSHARED="$NATIVE_PACKAGE_INSTALLED_ROOT/netsurf_buildsystem/share/netsurf-buildsystem" PREFIX="$PACKAGE_INSTALL_DIR" OPTCFLAGS="'$CFLAGS $CPPFLAGS'" OPTCXXFLAGS="'$CXXFLAGS $CPPFLAGS'" OPTLDFLAGS="'$LDFLAGS'"
+}
 
 # }}}
 ##############################################################################
@@ -10451,7 +10464,7 @@ NATIVE_PACKAGE_INSTALLED_ROOT="$HOME/.fpliu/native"
 
 ###################################################
 
-NDKPKG_VERSION=0.80.5
+NDKPKG_VERSION=0.80.6
 
 NDKPKG_ARG0="$0"
 NDKPKG_ARG1="$1"
