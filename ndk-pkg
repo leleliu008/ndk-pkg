@@ -960,7 +960,7 @@ __list_available_formula_repositories() {
     for item in $(cd "$NDKPKG_FORMULA_REPO_ROOT" && ls)
     do
         if [ -f "$NDKPKG_FORMULA_REPO_ROOT/$item/.ndk-pkg-formula-repo.yml" ] ; then
-            I="$(($I + 1))"
+            I="$((I + 1))"
 
             [ "$I" -gt 1 ] && printf '\n'
 
@@ -3380,7 +3380,7 @@ EOF
 
         for CHAR in a b c d e f g h i j k l m n o p q r s t u v w x y z
         do
-            I="$(($I + 1))"
+            I="$((I + 1))"
             SED_E="$SED_E -e s|$CHAR|.$I|g"
         done
 
@@ -5797,7 +5797,7 @@ EOF
                 fi
 
                 # https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html
-                CCFLAGS_FOR_BUILD='-fPIC -fno-common -Doff64_t=off_t'
+                CCFLAGS_FOR_BUILD='-fPIC'
                 LDFLAGS_FOR_BUILD='-Wl,--as-needed'
                 ;;
             android)
