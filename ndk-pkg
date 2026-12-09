@@ -1631,7 +1631,7 @@ filetype_from_url() {
             cargo)       PACKAGE_USE_CARGO=1     ;;
             swift)       PACKAGE_USE_SWIFT=1     ;;
             go)          PACKAGE_USE_GO=1        ;;
-            gn)          PACKAGE_USE_GN=1        ;;
+            gn)          PACKAGE_USE_GN=1        ; PACKAGE_USE_NINJA=1 ;;
             waf)         PACKAGE_USE_WAF=1       ;;
             compile)     PACKAGE_BINBSTD=1       ;;
             netsurf)     PACKAGE_USE_GMAKE=1     ; PACKAGE_USE_NETSURF=1 ;;
@@ -1663,28 +1663,27 @@ filetype_from_url() {
 
     #########################################################################################
 
-    if [ -n "$PACKAGE_FIX_URL" ] || [ -n "$PACKAGE_PATCHES" ] ; then
-        PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP patch"
-    fi
-
-    [ -n "$PACKAGE_DEP_PIP" ]        && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
-    [ -n "$PACKAGE_DEP_PLM" ]        && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl gmake"
-
-    [ "$PACKAGE_USE_NDK_BUILD" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake"
-    [ "$PACKAGE_USE_AUTOGENSH" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP automake"
-    [ "$PACKAGE_USE_AUTOTOOLS" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP automake"
-    [ "$PACKAGE_USE_CONFIGURE" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake"
-    [ "$PACKAGE_USE_MESON"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
+    [ "$PACKAGE_USE_GN"        = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gn"
+    [ "$PACKAGE_USE_GO"        = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP golang"
+    [ "$PACKAGE_USE_WAF"       = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
+    [ "$PACKAGE_USE_RAKE"      = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP ruby"
     [ "$PACKAGE_USE_MESON"     = 1 ] && PACKAGE_DEP_PIP="$PACKAGE_DEP_PIP meson"
     [ "$PACKAGE_USE_CMAKE"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP cmake"
     [ "$PACKAGE_USE_GMAKE"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gmake"
     [ "$PACKAGE_USE_XMAKE"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP xmake"
     [ "$PACKAGE_USE_NINJA"     = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP ninja"
-    [ "$PACKAGE_USE_RAKE"      = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP ruby"
-    [ "$PACKAGE_USE_GO"        = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP golang"
-    [ "$PACKAGE_USE_GN"        = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP gn ninja"
-    [ "$PACKAGE_USE_WAF"       = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
+    [ "$PACKAGE_USE_AUTOGENSH" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP automake"
+    [ "$PACKAGE_USE_AUTOTOOLS" = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP automake"
     [ "$PACKAGE_USE_NETSURF"   = 1 ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl netsurf_buildsystem"
+
+    #########################################################################################
+
+    [ -n "$PACKAGE_DEP_PIP" ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP python3"
+    [ -n "$PACKAGE_DEP_PLM" ] && PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP perl gmake"
+
+    if [ -n "$PACKAGE_FIX_URL" ] || [ -n "$PACKAGE_PATCHES" ] ; then
+        PACKAGE_DEP_UPP="$PACKAGE_DEP_UPP patch"
+    fi
 
     PACKAGE_DEP_UPP="${PACKAGE_DEP_UPP#' '}"
 
