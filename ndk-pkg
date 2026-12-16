@@ -6834,14 +6834,10 @@ $PACKAGE_DO12345
 
     #########################################################################################
 
-    NDKPKG_COMMON_H_FILEPATH="$PACKAGE_INSTALLING_INC_DIR/ndk-pkg-common.h"
-
-    #########################################################################################
-
     # https://gcc.gnu.org/onlinedocs/gcc-4.3.6/gcc/Warning-Options.html
     CCFLAGS='-fPIC -Wall'
     XXFLAGS='-fPIC -Wall'
-    PPFLAGS="-include $NDKPKG_COMMON_H_FILEPATH"
+    PPFLAGS=
     LDFLAGS='-Wl,--as-needed'
 
     CCFLAGS="$CCFLAGS $PACKAGE_CCFLAGS"
@@ -7490,35 +7486,6 @@ EOF
             x86_64)  export GOARCH=amd64 ;;
         esac
     fi
-
-    #########################################################################################
-
-    # https://pubs.opengroup.org/onlinepubs/000095399/functions/rindex.html
-    # https://pubs.opengroup.org/onlinepubs/000095399/functions/bcmp.html
-    # https://man.archlinux.org/man/wait3.2.en
-    # https://stackoverflow.com/questions/32826175/ftello-and-fseeko-android-build-errors
-    # https://pubs.opengroup.org/onlinepubs/9799919799/functions/fseeko.html
-    # https://pubs.opengroup.org/onlinepubs/9799919799/functions/ftello.html
-    # int   fseeko(FILE* __fp, off_t __offset, int __whence) __RENAME(fseeko64) __INTRODUCED_IN(24);
-    # off_t ftello(FILE* __fp) __RENAME(ftello64) __INTRODUCED_IN(24);
-
-    cat > "$NDKPKG_COMMON_H_FILEPATH" <<EOF
-#ifndef NDKPKG_COMMON_H
-#define NDKPKG_COMMON_H
-
-//#define rindex(a,b) strrchr((a),(b))
-
-#define bcmp(b1,b2,len) memcmp((b1), (b2), (size_t)(len))
-
-#define wait3(status,options,rusage) waitpid(-1,status,options)
-
-#if __ANDROID_API__ < 24
-    #define ftello(f) ftell(f)
-    #define fseeko    fseek
-#endif
-
-#endif
-EOF
 
     #########################################################################################
 
@@ -10467,7 +10434,7 @@ NATIVE_PACKAGE_INSTALLED_ROOT="$HOME/.fpliu/native"
 
 ###################################################
 
-NDKPKG_VERSION=0.80.6
+NDKPKG_VERSION=0.90.0
 
 NDKPKG_ARG0="$0"
 NDKPKG_ARG1="$1"
