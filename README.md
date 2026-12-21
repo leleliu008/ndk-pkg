@@ -28,19 +28,20 @@ Please read these caveats carefully before starting to use this software.
 
 ## About the Android NDK toolchain
 
-`ndk-pkg` will automatically download an appropriate version of the `Android NDK` when needed.
+`ndk-pkg` allows you to specify a specific revision of the `Android NDK` via the `--ndk-revision=` option.
 
-`ndk-pkg` also allows you to specify a specific revision of the `Android NDK` via the `--ndk-revision=` option.
+`ndk-pkg` allows you to specify a local location of the `Android NDK` via the `--ndk-home=` option.
 
-`ndk-pkg` also allows you to specify the local location of the `Android NDK` via the `--ndk-home=` option.
+`ndk-pkg` do `NOT` support specifying the location of the `Android NDK` via `ANDROID_NDK_HOME` and `ANDROID_NDK_ROOT` environment variables.
 
-**Note: You can NOT specify the location of the `Android NDK` via `ANDROID_NDK_HOME` and `ANDROID_NDK_ROOT` environment variables.**
+`ndk-pkg` will automatically download `Android NDK r30` and use it when needed, if neither the `--ndk-revision=` option nor the `--ndk-home=` option is given.
 
-## About 16KB page size support
-
-`Android NDK r28` and higher compile 16 KB-aligned ELF files by default.
-
-`ndk-pkg` uses `Android NDK r30` by default.
+|NDK revision|NDK version|clang|pagesize|API level|Changelog|
+|-|-|-|-|-|-|
+|30|30.0.16248370|21|16KB|21-37|[Changelog](https://github.com/android/ndk/wiki/Changelog-r30)|
+|29|29.0.14206865|21|16KB|21-35|[Changelog](https://github.com/android/ndk/wiki/Changelog-r29)|
+|28c|28.2.13676358|19|16KB|21-35|[Changelog](https://github.com/android/ndk/wiki/Changelog-r28)|
+|27d|27.3.13750724|18|4KB|21-35|[Changelog](https://github.com/android/ndk/wiki/Changelog-r27)|
 
 ## Using ndk-pkg via GitHub Actions
 
@@ -278,9 +279,9 @@ ndk-pkg/ndk-pkg setup
 
     This command is mainly doing the following things:
 
-  - install `curl` via your system's package manager if none of `curl` `wget` `http` `lynx` `aria2c` `axel` command is found when `-y` option is given.
-  - install [uppm](https://github.com/leleliu008/uppm) to `~/.ndk-pkg/core`
-  - install other essential tools (listed below) that are used by this shell script via [uppm](https://github.com/leleliu008/uppm)
+  - install `curl` via your system's package manager if none of `curl` `wget` `aria2c` `axel` command is found when `-y` option is given.
+  - install [uppm](https://github.com/leleliu008/uppm) to `~/.ndk-pkg/core/`
+  - install essential tools (listed below) that are used by this shell script via [uppm](https://github.com/leleliu008/uppm)
 
     - [GNU Bash](https://www.gnu.org/software/bash/manual/bash.html)
     - [GNU CoreUtils](https://www.gnu.org/software/coreutils/manual/coreutils.html)
@@ -817,12 +818,14 @@ A ndk-pkg formula's file content only has one level mapping and shall/might have
 |||
 |`echo`|`echo 'your message.'`|
 |`info`|`info 'your information.'`|
-|`warn`|`warn "no package manager found."`|
+|`warn`|`warn 'no package manager found.'`|
 |`error`|`error 'error message.'`|
-|`abort`|`abort 1 "please specify a package name."`|
-|`success`|`success "build success."`|
-|`isInteger`|`isInteger $x \|\| abort 1 "should be an integer."`|
-|`isCrossBuild`|`isCrossBuild && abort 1 "This package is not supposed to be cross built."`|
+|`abort`|`abort 1 'please specify a package name.'`|
+|`success`|`success 'build success.'`|
+|||
+|`isInteger`|`isInteger "$x" \|\| abort 1 'should be an integer.'`|
+|`isCrossBuild`|`isCrossBuild && abort 1 'This package is not supposed to be cross built.'`|
+|||
 |`wfetch`|`wfetch <URL> [--uri=<URL-MIRROR>] [--sha256=<SHA256>] [-o <PATH> [-q]`|
 |||
 |`configure`|`configure --enable-pic`|
@@ -831,7 +834,11 @@ A ndk-pkg formula's file content only has one level mapping and shall/might have
 |`gmakew`|`gmakew`|
 |`xmakew`|`xmakew`|
 |`cargow`|`cargow`|
+|`swiftw`|`swiftw`|
 |`gow`|`gow`|
+|`gnw`|`gnw`|
+|`waf`|`waf`|
+|`compile`|`compile`|
 
 **shell variables can be used directly:**
 
